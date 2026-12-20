@@ -17,7 +17,6 @@ function hilite(sel,pat,T0,beat,tok,dotsSel){
 function newOut(){const c=ac();const o=c.createGain();o.connect(master);OUT=o;return o;}
 function playBar(pat,T0,beat,out,v=.7){
  const c=ac(),tok=RUN;
- for(let b=0;b<4;b++)tick(T0+b*beat,out,b===0,.055);
  let b0=0;
  pat.forEach(code=>{
   const ms=Math.max(0,(T0+b0*beat-c.currentTime)*1000);
@@ -125,6 +124,6 @@ function lhear(p,sel){const c=ac(),beat=60/S.bpm,out=newOut(),T0=c.currentTime+.
 function lpick(i){
  if(L.locked)return;const p=L.opts[i],b=$(`.opt[data-i="${i}"]`);
  if(p.join()===L.pat.join()){L.locked=true;b.classList.add('ok');mood('happy',1400);teacherCorrect();L.done++;$('#prog').innerHTML=Array.from({length:L.n},(_,k)=>`<span class="${k<L.done?'on':''}">★</span>`).join('');setTimeout(nextL,2000);}
- else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');teacherRetry();mood('oops',900);
+ else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');setTimeout(()=>teacherRetry(),220);mood('oops',900);
   setTimeout(()=>{if(L.locked)return;const k=L.opts.findIndex(x=>x.join()===L.pat.join());$(`.opt[data-i="${k}"]`).classList.add('glow');lhear(L.pat,'#op'+k);},2600);}
 }
