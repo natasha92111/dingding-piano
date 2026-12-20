@@ -22,7 +22,8 @@ function parentPanel(){
  <div class="row"><span>色彩提示（熟了再慢慢淡掉）</span>${seg('hint',[['full','全彩'],['soft','淡色'],['none','黑白']])}</div>
  <div class="row"><span>琴鍵上顯示音名</span>${seg('labels',[[true,'顯示'],[false,'隱藏']])}</div>
  <div class="row"><span>語音（唱出 Do Re Mi、稱讚）</span>${seg('voice',[[true,'開'],[false,'關']])}</div>
- <div class="row"><span>語音聲音（台灣中文・優先自然女聲）</span><div class="seg">${VOICES.length?VOICES.slice(0,8).map((v,i)=>`<button class="pill ${bestVoice()&&bestVoice().name===v.name?'on':''}" data-act="vpick" data-v="${v.name}">${i===0?'★ ':''}${v.name.replace(/^(Microsoft|Google)\s*/,'').slice(0,16)}</button>`).join(''):'<span class="muted">這台裝置找不到台灣中文語音。iPhone／iPad可先下載較高品質的中文（台灣）聲音。</span>'}</div><div class="seg"><button class="pill" data-act="vpreview">🔊 試聽台灣女聲</button></div></div>
+ <div class="row"><span>聲音測試</span><div class="seg"><button class="pill go" data-act="audiotest">🎹 測試鋼琴聲</button><button class="pill" data-act="vpreview">🗣️ 測試語音</button></div><div class="muted" id="audioDiag">${audioState()}</div></div>
+ <div class="row"><span>語音聲音（台灣中文・優先自然女聲）</span><div class="seg">${VOICES.length?VOICES.slice(0,8).map((v,i)=>`<button class="pill ${bestVoice()&&bestVoice().name===v.name?'on':''}" data-act="vpick" data-v="${v.name}">${i===0?'★ ':''}${v.name.replace(/^(Microsoft|Google)\s*/,'').slice(0,16)}</button>`).join(''):'<span class="muted">這台裝置找不到台灣中文語音。iPhone／iPad可先下載較高品質的中文（台灣）聲音。</span>'}</div></div>
  <div class="row"><span>練習記憶</span><div class="muted">${storageOK()?'✅ 目前可使用本機記憶。':'⚠️ 目前瀏覽方式無法可靠寫入本機記憶。'} 完成練習後會記錄日期；若要長期穩定保存，建議用 HTTPS 網址開啟。</div></div>
  <div class="row"><span>節奏速度</span>${seg('bpm',[[60,'慢'],[72,'中'],[88,'快']])}</div>
  <div class="row"><span>「塔啊」長音（二分音符）</span>${seg('half',[[false,'先不要'],[true,'加入']])}</div>
@@ -35,13 +36,11 @@ document.addEventListener('pointerdown',e=>{
  const k=e.target.closest('.wk');if(k){e.preventDefault();k.classList.add('down');setTimeout(()=>k.classList.remove('down'),160);if(KEYH)KEYH(k.dataset.n);else playNote(k.dataset.n);return;}
  const d=e.target.closest('#drum');if(d){e.preventDefault();drumTap(d);}
 });
-let gearT=null;
-document.addEventListener('pointerdown',e=>{if(e.target.closest('#gear')){gearT=setTimeout(parentPanel,1200);}});
-['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,e=>{clearTimeout(gearT);},true));
 document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a)act(a.dataset.act,a);});
 function act(x,a){
  const d=a.dataset;
  switch(x){
+  case 'settings':parentPanel();break;
   case 'go':go(d.to);break;
   case 'back':go(PARENT[cur]||'home');break;
   case 'quiz':if(d.mode==='meet')go('meet');else go('quiz',{mode:d.mode});break;
@@ -71,7 +70,8 @@ function act(x,a){
   case 'close':hideOv();render();break;
   case 'set':{let v=d.v;if(v==='true')v=true;else if(v==='false')v=false;else if(!isNaN(+v))v=+v;S[d.k]=v;save();parentPanel();document.body.className=`hint-${S.hint} ${S.labels?'':'nolabel'}`;break;}
   case 'vpick':S.voiceName=d.v;save();parentPanel();setTimeout(()=>speak('我們來彈鋼琴。多、瑞、咪。好棒！',.82,1.00),80);break;
-  case 'vpreview':speak('我們來彈鋼琴。慢慢來，聽一聽，再彈彈看。',.82,1.00);break;
+  case 'audiotest':{testPianoSound();const x=$('#audioDiag');if(x)setTimeout(()=>x.textContent=audioState(),120);break;}
+  case 'vpreview':{setAudioPlaybackMode(true);speak('我們來彈鋼琴。慢慢來，聽一聽，再彈彈看。',.82,1.00);const x=$('#audioDiag');if(x)setTimeout(()=>x.textContent=audioState(),120);break;}
   case 'reset':if(a.dataset.sure){const keep={range:S.range,hint:S.hint,labels:S.labels,voice:S.voice,bpm:S.bpm,half:S.half,hv:2};S=Object.assign({},DEF,keep,{stickers:[],box:Object.assign({},DEF.box)});S.day=todayStr();save();hideOv();go('home');}else{a.dataset.sure=1;a.textContent='再按一次確定重設';}break;
  }
 }
