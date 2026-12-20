@@ -119,10 +119,28 @@ function playMedia(key,volume=1){
   return true;
  }catch(e){window.__mediaAudioOK=false;return false;}
 }
-let MEDIA_PRIMED=false;
+let MEDIA_PRIMED=false,SILENT_URL=null;
+function silentWavURL(){
+ if(SILENT_URL)return SILENT_URL;
+ const sr=8000,n=480,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+ const put=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};
+ put(0,'RIFF');v.setUint32(4,36+n*2,true);put(8,'WAVE');put(12,'fmt ');
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+ v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
+ put(36,'data');v.setUint32(40,n*2,true);
+ SILENT_URL=URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+ return SILENT_URL;
+}
 function primeMedia(){
  if(MEDIA_PRIMED)return;
  MEDIA_PRIMED=true;
+ setAudioPlaybackMode(true);
+ try{
+  const a=new Audio(silentWavURL());a.preload='auto';a.playsInline=true;a.volume=1;
+  const p=a.play();
+  if(p&&p.catch)p.catch(()=>{MEDIA_PRIMED=false;});
+  setTimeout(()=>{try{a.pause();}catch(e){}},90);
+ }catch(e){MEDIA_PRIMED=false;}
  try{mediaAudio('C').load();}catch(e){}
  preloadRecorded();
 }
@@ -136,7 +154,7 @@ function testMediaSound(){
 const REC_URLS={};
 async function recordedURL(name){
  if(REC_URLS[name])return REC_URLS[name];
- const res=await fetch('voice/'+name+'.b64?v=20261220-4',{cache:'force-cache'});
+ const res=await fetch('voice/'+name+'.b64?v=20261220-5',{cache:'force-cache'});
  if(!res.ok)throw new Error('voice '+name+' '+res.status);
  const b64=(await res.text()).trim();
  const bin=atob(b64),u8=new Uint8Array(bin.length);
@@ -145,12 +163,20 @@ async function recordedURL(name){
  REC_URLS[name]=url;
  return url;
 }
+let ACTIVE_TEACHER=null,ACTIVE_TEACHER_TIMER=null;
+function stopTeacherVoice(){
+ if(ACTIVE_TEACHER_TIMER){clearTimeout(ACTIVE_TEACHER_TIMER);ACTIVE_TEACHER_TIMER=null;}
+ if(ACTIVE_TEACHER){try{ACTIVE_TEACHER.pause();ACTIVE_TEACHER.currentTime=0;}catch(e){}ACTIVE_TEACHER=null;}
+}
 async function playRecorded(name,volume=1){
  if(!S.voice)return false;
  try{
   setAudioPlaybackMode(true);
   const url=await recordedURL(name);
+  stopTeacherVoice();
   const a=new Audio(url);a.preload='auto';a.playsInline=true;a.volume=volume;
+  ACTIVE_TEACHER=a;
+  a.addEventListener('ended',()=>{if(ACTIVE_TEACHER===a)ACTIVE_TEACHER=null;},{once:true});
   const p=a.play();if(p&&p.then)await p;
   return true;
  }catch(e){return false;}
@@ -164,7 +190,9 @@ async function playRhythmWord(code){
  const seg=RHYTHM_SEG[code];if(!seg)return false;
  try{
   const url=await recordedURL('rhythm');
+  stopTeacherVoice();
   const a=new Audio(url);a.preload='auto';a.playsInline=true;a.volume=1;
+  ACTIVE_TEACHER=a;
   await new Promise(resolve=>{
    if(a.readyState>=1)return resolve();
    a.addEventListener('loadedmetadata',resolve,{once:true});
@@ -172,7 +200,11 @@ async function playRhythmWord(code){
   });
   a.currentTime=seg[0];
   const p=a.play();if(p&&p.then)await p;
-  setTimeout(()=>{try{a.pause();}catch(e){}},Math.max(80,(seg[1]-seg[0])*1000));
+  ACTIVE_TEACHER_TIMER=setTimeout(()=>{
+   try{a.pause();}catch(e){}
+   if(ACTIVE_TEACHER===a)ACTIVE_TEACHER=null;
+   ACTIVE_TEACHER_TIMER=null;
+  },Math.max(80,(seg[1]-seg[0])*1000));
   return true;
  }catch(e){return false;}
 }
@@ -199,34 +231,7 @@ function tick(t,out,strong,v=.15){const c=ac(),o=c.createOscillator(),g=c.create
 function sfxGood(){const c=ac();if(!c)return;const t=c.currentTime;piano(660,t,.5,.3);piano(880,t+.1,.7,.3);}
 function sfxOops(){const c=ac();if(!c)return;const t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(330,t);o.frequency.exponentialRampToValueAtTime(220,t+.25);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(master);o.start(t);o.stop(t+.35);}
 function fanfare(){const c=ac();if(!c)return;const t=c.currentTime;[261.63,329.63,392,523.25].forEach((f,i)=>piano(f,t+i*.14,1,.35));}
-let VOICES=[];
-const TWVOICE=/^zh[-_](TW|Hant)/i;
-const TWNAME=/台灣|臺灣|Taiwan|Mei-?Jia|Meijia|Hsiao|Hanhan|Yating|Ting-Ting|婷婷|美佳|小美/i;
-const FEMALE_HINT=/Mei-?Jia|Meijia|Hsiao|Hanhan|Yating|Ting-Ting|婷婷|美佳|小美|female|女/i;
-function voiceScore(v){
- let s=0,n=(v.name||''),l=(v.lang||'');
- if(/^zh[-_]TW$/i.test(l))s+=100;
- else if(/^zh[-_]Hant/i.test(l))s+=80;
- if(TWNAME.test(n))s+=45;
- if(FEMALE_HINT.test(n))s+=25;
- if(/premium|enhanced|高品質|增強/i.test(n))s+=12;
- if(/compact|novelty/i.test(n))s-=20;
- return s;
-}
-function loadVoices(){try{const all=speechSynthesis.getVoices();VOICES=all.filter(v=>TWVOICE.test(v.lang)||TWNAME.test(v.name)).sort((a,b)=>voiceScore(b)-voiceScore(a));}catch(e){}}
-loadVoices();try{speechSynthesis.onvoiceschanged=loadVoices;}catch(e){}
-function bestVoice(){if(!VOICES.length)loadVoices();if(S.voiceName){const v=VOICES.find(x=>x.name===S.voiceName);if(v)return v;}return VOICES[0]||null;}
-function speak(txt,rate=.84,pitch=1.00){
- if(!S.voice||!('speechSynthesis' in window))return;
- try{
-  setAudioPlaybackMode(true);primeMedia();speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(txt);u.lang='zh-TW';const v=bestVoice();if(v)u.voice=v;
-  u.rate=rate;u.pitch=pitch;u.volume=1;
-  setTimeout(()=>{try{speechSynthesis.speak(u);}catch(e){}},90);
- }catch(e){}
-}
-const say=id=>Promise.resolve(false);
-const cheer=()=>teacherPraise();
+/* Browser TTS intentionally removed: child-facing speech uses recorded teacher audio. */
 /* ===== visuals ===== */
 function mascot(mood='idle',cls=''){
  return `<div class="mascot m-${mood} ${cls}"><svg viewBox="0 0 120 124" aria-hidden="true">
