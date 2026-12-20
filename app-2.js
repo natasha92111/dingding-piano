@@ -87,10 +87,10 @@ function quizAns(id){
  if(id===Q.target){
   Q.locked=true;S.box[id]=Q.wrong?0:Math.min(3,(S.box[id]||0)+1);Q.done++;save();
   if(el)el.classList.add('ok');glow(null);$$('#qfoot .choice').forEach(c=>c.classList.remove('glow'));
-  setTimeout(()=>teacherCorrect(),420);mood('happy',1400);
+  setTimeout(()=>teacherCorrect(),560);mood('happy',1400);
   $('#prog').innerHTML=progHTML();setTimeout(nextQ,2100);
  }else{
-  Q.wrong=true;S.box[Q.target]=0;save();setTimeout(()=>teacherRetry(),360);mood('oops',900);
+  Q.wrong=true;S.box[Q.target]=0;save();setTimeout(()=>teacherRetry(),500);mood('oops',900);
   if(el){el.classList.remove('no');void el.offsetWidth;el.classList.add('no');}
   setTimeout(()=>{const t=$(`#qfoot [data-n="${Q.target}"]`);if(t){if(t.classList.contains('choice'))t.classList.add('glow');else glow(Q.target);}if(Q.mode==='ear')hear();},1500);
  }
@@ -128,7 +128,7 @@ function songKey(id){
  if(id===SG.seq[SG.idx]){SG.idx++;SG.wrong=0;mood('sing',500);
   if(SG.idx>=SG.seq.length){drawSong();glow(null);SG.busy=true;const sid=SG.song.id;setTimeout(()=>{teacherPraise();const st=reward(3);AGAIN=()=>go('song',{id:sid});showResult({title:'彈完囉！',stars:3,sticker:st});},700);}
   else drawSong();
- }else{SG.wrong++;setTimeout(()=>teacherRetry(),360);mood('oops',800);const k=$(`.wk[data-n="${id}"]`);if(k){k.classList.remove('no');void k.offsetWidth;k.classList.add('no');}if(SG.wrong>=2)drawSong();}
+ }else{SG.wrong++;setTimeout(()=>teacherRetry(),500);mood('oops',800);const k=$(`.wk[data-n="${id}"]`);if(k){k.classList.remove('no');void k.offsetWidth;k.classList.add('no');}if(SG.wrong>=2)drawSong();}
 }
 async function demo(){
  const tok=RUN;SG.busy=true;const keep=SG.idx;
