@@ -32,7 +32,7 @@ function parentPanel(){
 }
 /* ===== events ===== */
 document.addEventListener('pointerdown',e=>{
- ac();loadVoices();
+ primeMedia();ac();loadVoices();
  const k=e.target.closest('.wk');if(k){e.preventDefault();k.classList.add('down');setTimeout(()=>k.classList.remove('down'),160);if(KEYH)KEYH(k.dataset.n);else playNote(k.dataset.n);return;}
  const d=e.target.closest('#drum');if(d){e.preventDefault();drumTap(d);}
 });
