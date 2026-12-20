@@ -128,7 +128,7 @@ function primeMedia(){
 }
 function testMediaSound(){
  setAudioPlaybackMode(true);
- const seq=['C','E','G'];seq.forEach((k,i)=>setTimeout(()=>playMedia(k,.9),i*260));
+ const seq=['C','E','G'];seq.forEach((k,i)=>setTimeout(()=>playMedia(k,.9),i*700));
  return true;
 }
 
