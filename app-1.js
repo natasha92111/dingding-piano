@@ -156,7 +156,7 @@ async function playRecorded(name,volume=1){
  }catch(e){return false;}
 }
 function preloadRecorded(){
- ['good','great','try_again','rhythm'].forEach(n=>recordedURL(n).catch(()=>{}));
+ ['good','great','correct','try_again','rhythm'].forEach(n=>recordedURL(n).catch(()=>{}));
 }
 const RHYTHM_SEG={q:[.08,.745],h:[.845,1.72],ee:[1.82,2.365],r:[2.465,3.36]};
 async function playRhythmWord(code){
@@ -176,6 +176,7 @@ async function playRhythmWord(code){
   return true;
  }catch(e){return false;}
 }
+const teacherCorrect=()=>playRecorded(pick1(['correct','good','great']));
 const teacherPraise=()=>playRecorded(pick1(['good','great']));
 const teacherRetry=()=>playRecorded('try_again');
 
