@@ -208,7 +208,7 @@ async function playRhythmWord(code){
   return true;
  }catch(e){return false;}
 }
-const teacherCorrect=()=>playRecorded(pick1(['correct','good','great']));
+const teacherCorrect=()=>playRecorded('correct');
 const teacherPraise=()=>playRecorded(pick1(['good','great']));
 const teacherRetry=()=>playRecorded('try_again');
 
