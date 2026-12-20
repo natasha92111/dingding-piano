@@ -15,17 +15,16 @@ function hilite(sel,pat,T0,beat,tok,dotsSel){
  })();
 }
 function newOut(){const c=ac();const o=c.createGain();o.connect(master);OUT=o;return o;}
-const SYL={q:[[0,'塔']],ee:[[0,'踢'],[.5,'踢']],r:[[0,'嗯～']],h:[[0,'塔'],[1,'啊']]};
-const voiceOK=()=>S.voice&&('speechSynthesis' in window);
 function playBar(pat,T0,beat,out,v=.7){
  const c=ac(),tok=RUN;
- for(let b=0;b<4;b++)tick(T0+b*beat,out,b===0,.07);
- if(!voiceOK()){events(pat).forEach(e=>wood(T0+e.beat*beat,out,v));return;}
- try{speechSynthesis.cancel();}catch(e){}
+ for(let b=0;b<4;b++)tick(T0+b*beat,out,b===0,.055);
  let b0=0;
- pat.forEach(k=>{SYL[k].forEach(([off,t])=>{const ms=Math.max(0,(T0+(b0+off)*beat-c.currentTime)*1000-120);setTimeout(()=>{if(tok===RUN)speakNow(t);},ms);});b0+=R[k].b;});
+ pat.forEach(code=>{
+  const ms=Math.max(0,(T0+b0*beat-c.currentTime)*1000);
+  setTimeout(()=>{if(tok===RUN)playRhythmWord(code);},ms);
+  b0+=R[code].b;
+ });
 }
-function speakNow(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-TW';const v=bestVoice();if(v)u.voice=v;u.rate=.96;u.pitch=1.00;u.volume=1;speechSynthesis.speak(u);}catch(e){}}
 let TP=null;
 function rTap(el){
  TP={i:0,n:4,stars:0};
@@ -60,9 +59,9 @@ async function tapQ(pat,tok){
  const cells=[...$('#rpat').children];
  pat.forEach((cc,i)=>{const need=R[cc].hits.length;cells[i].classList.add(need===0?(extra===0?'ok':'miss'):(cellHit[i]===need?'ok':'miss'));});
  const ratio=hit/Math.max(1,ev.length);let stars=ratio>=.9&&extra<=1?3:ratio>=.6?2:1;
- if(stars===3){st.textContent='🌟 好棒！';sfxGood();mood('happy',1500);cheer();}
- else if(stars===2){st.textContent='👍 很好喔！';sfxGood();mood('happy',1500);}
- else{st.textContent='💪 有拍到喔，再來！';mood('happy',1500);}
+ if(stars===3){st.textContent='🌟 好棒！';mood('happy',1500);teacherPraise();}
+ else if(stars===2){st.textContent='👍 很好喔！';mood('happy',1500);teacherPraise();}
+ else{st.textContent='💪 再試一次喔！';mood('oops',1200);teacherRetry();}
  TP.stars+=stars;
  await sleep(2000);return tok===RUN;
 }
@@ -98,12 +97,12 @@ async function builderCheck(){
  if(!await playUI(B.built,'#bs')){return;}
  if(B.tmode){
   if(B.built.join()===B.target.join()){
-   sfxGood();mood('happy',1500);cheer();B.wins++;$('#qb').textContent='排對了！'+'⭐'.repeat(B.wins);await sleep(1600);
+   mood('happy',1500);teacherCorrect();B.wins++;$('#qb').textContent='排對了！'+'⭐'.repeat(B.wins);await sleep(1600);
    if(tok!==RUN)return;
    if(B.wins>=3){const st=reward(3);AGAIN=()=>go('build');showResult({title:'節奏設計師！',stars:3,sticker:st});B.busy=false;return;}
    B.built=[];B.target=genPat();B.busy=false;drawBuild();
   }else{
-   sfxOops();$('#qb').textContent='再看看哪裡不一樣～';const cs=[...$('#bs').children];B.built.forEach((c,i)=>cs[i]&&cs[i].classList.add(c===B.target[i]?'ok':'miss'));await sleep(1500);B.busy=false;if(tok===RUN)drawBuild();
+   teacherRetry();$('#qb').textContent='再看看哪裡不一樣～';const cs=[...$('#bs').children];B.built.forEach((c,i)=>cs[i]&&cs[i].classList.add(c===B.target[i]?'ok':'miss'));await sleep(1500);B.busy=false;if(tok===RUN)drawBuild();
   }
  }else B.busy=false;
 }
@@ -125,7 +124,7 @@ function nextL(){
 function lhear(p,sel){const c=ac(),beat=60/S.bpm,out=newOut(),T0=c.currentTime+.1;playBar(p,T0,beat,out);if(sel)hilite(sel,p,T0,beat,RUN);}
 function lpick(i){
  if(L.locked)return;const p=L.opts[i],b=$(`.opt[data-i="${i}"]`);
- if(p.join()===L.pat.join()){L.locked=true;b.classList.add('ok');sfxGood();mood('happy',1400);cheer();L.done++;$('#prog').innerHTML=Array.from({length:L.n},(_,k)=>`<span class="${k<L.done?'on':''}">★</span>`).join('');setTimeout(nextL,2000);}
- else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');sfxOops();mood('oops',900);lhear(p,'#op'+i);
+ if(p.join()===L.pat.join()){L.locked=true;b.classList.add('ok');mood('happy',1400);teacherCorrect();L.done++;$('#prog').innerHTML=Array.from({length:L.n},(_,k)=>`<span class="${k<L.done?'on':''}">★</span>`).join('');setTimeout(nextL,2000);}
+ else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');teacherRetry();mood('oops',900);
   setTimeout(()=>{if(L.locked)return;const k=L.opts.findIndex(x=>x.join()===L.pat.join());$(`.opt[data-i="${k}"]`).classList.add('glow');lhear(L.pat,'#op'+k);},2600);}
 }
