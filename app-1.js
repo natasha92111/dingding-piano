@@ -39,9 +39,40 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],
 const pick1=a=>a[rnd(a.length)];
 /* ===== audio ===== */
 let AC=null,master=null,OUT=null;
-function ac(){
- if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;AC=new C();master=AC.createGain();master.gain.value=.9;const cp=AC.createDynamicsCompressor();master.connect(cp);cp.connect(AC.destination);}
- if(AC.state==='suspended')AC.resume();return AC;
+function setAudioPlaybackMode(recover=false){
+ try{
+  if(navigator.audioSession){
+   if(recover){
+    navigator.audioSession.type='ambient';
+    setTimeout(()=>{try{navigator.audioSession.type='playback';}catch(e){}},0);
+   }else navigator.audioSession.type='playback';
+  }
+ }catch(e){}
+}
+function ac(recover=false){
+ setAudioPlaybackMode(recover);
+ if(!AC){
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
+  AC=new C();master=AC.createGain();master.gain.value=.9;
+  const cp=AC.createDynamicsCompressor();master.connect(cp);cp.connect(AC.destination);
+ }
+ if(AC.state==='suspended'||AC.state==='interrupted'){
+  try{const p=AC.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}
+ }
+ return AC;
+}
+function testPianoSound(){
+ const c=ac(true);if(!c)return false;
+ const t=c.currentTime+.18;
+ piano(523.25,t,.9,.55);
+ piano(659.25,t+.18,.9,.42);
+ return true;
+}
+function audioState(){
+ const parts=[];
+ parts.push(AC?'AudioContext: '+AC.state:'AudioContext: 尚未啟動');
+ try{if(navigator.audioSession)parts.push('AudioSession: '+navigator.audioSession.type);}catch(e){}
+ return parts.join(' · ');
 }
 function piano(f,t,dur,vol,out){
  const c=ac();if(!c)return;
