@@ -84,7 +84,7 @@ function pcmWavURL(freq,dur=.85,kind='piano'){
  for(let i=0;i<n;i++){
   const t=i/sr;let s=0;
   if(kind==='piano'){
-   const env=(1-Math.exp(-t/.005))*Math.exp(-3.8*t);
+   const env=(1-Math.exp(-t/.005))*Math.exp(-5.2*t);
    s=(Math.sin(2*Math.PI*freq*t)+.38*Math.sin(4*Math.PI*freq*t)+.17*Math.sin(6*Math.PI*freq*t)+.08*Math.sin(8*Math.PI*freq*t))*.34*env;
   }else if(kind==='tick'){
    s=Math.sin(2*Math.PI*1400*t)*.45*Math.exp(-35*t);
@@ -102,7 +102,7 @@ function pcmWavURL(freq,dur=.85,kind='piano'){
 function mediaAudio(key){
  if(MEDIA_TONES[key])return MEDIA_TONES[key];
  let url;
- if(NOTES[key])url=pcmWavURL(NOTES[key].freq,.85,'piano');
+ if(NOTES[key])url=pcmWavURL(NOTES[key].freq,.58,'piano');
  else if(key==='tick')url=pcmWavURL(1400,.18,'tick');
  else if(key==='wood')url=pcmWavURL(900,.22,'wood');
  else url=pcmWavURL(220,.35,'drum');
@@ -128,7 +128,7 @@ function primeMedia(){
 }
 function testMediaSound(){
  setAudioPlaybackMode(true);
- const seq=['C','E','G'];seq.forEach((k,i)=>setTimeout(()=>playMedia(k,.9),i*700));
+ const seq=['C','E','G'];seq.forEach((k,i)=>setTimeout(()=>playMedia(k,.9),i*760));
  return true;
 }
 
