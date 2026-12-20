@@ -14,7 +14,7 @@ function render(){
 }
 function updateTop(){
  const t=$('#top');
- t.innerHTML=`${cur==='home'?'':'<button class="ib" data-act="back" aria-label="返回">⬅️</button>'}<div class="ttl">${TITLE[cur]}</div><div class="starc">⭐ ${S.stars}</div><button class="ib sm" id="gear" aria-label="家長區（長按）">⚙️</button>`;
+ t.innerHTML=`${cur==='home'?'':'<button class="ib" data-act="back" aria-label="返回">⬅️</button>'}<div class="ttl">${TITLE[cur]}</div><div class="starc">⭐ ${S.stars}</div><button class="ib sm" id="gear" data-act="settings" aria-label="家長區">⚙️</button>`;
 }
 /* ===== screens ===== */
 function rHome(el){
