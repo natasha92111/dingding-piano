@@ -20,7 +20,7 @@ const R={
  q:{b:1,hits:[0],say:'塔',zh:'四分音符'},
  ee:{b:1,hits:[0,.5],say:'ti ti',zh:'八分音符'},
  r:{b:1,hits:[],say:'嗯～',zh:'休止符'},
- h:{b:2,hits:[0],say:'塔阿',zh:'二分音符'}
+ h:{b:2,hits:[0],say:'塔啊',zh:'二分音符'}
 };
 /* ===== store ===== */
 const DEF={range:3,hint:'full',labels:true,voice:true,bpm:72,half:true,hv:2,voiceName:'',stars:0,rounds:0,todayRounds:0,day:'',practiceDays:[],stickers:[],box:{C:0,D:0,E:0,F:0,G:0}};
@@ -62,10 +62,7 @@ function ac(recover=false){
  return AC;
 }
 function testPianoSound(){
- primeMedia();
  testMediaSound();
- const c=ac(true);
- if(c){const t=c.currentTime+.18;piano(523.25,t,.9,.18);piano(659.25,t+.18,.9,.14);}
  return true;
 }
 function audioState(){
@@ -122,18 +119,66 @@ function playMedia(key,volume=1){
   return true;
  }catch(e){window.__mediaAudioOK=false;return false;}
 }
+let MEDIA_PRIMED=false;
 function primeMedia(){
- try{
-  const a=mediaAudio('C').cloneNode(true);a.volume=.001;a.currentTime=0;
-  const p=a.play();if(p&&p.catch)p.catch(()=>{});
-  setTimeout(()=>{try{a.pause();}catch(e){}},80);
- }catch(e){}
+ if(MEDIA_PRIMED)return;
+ MEDIA_PRIMED=true;
+ try{mediaAudio('C').load();}catch(e){}
+ preloadRecorded();
 }
 function testMediaSound(){
  setAudioPlaybackMode(true);
  const seq=['C','E','G'];seq.forEach((k,i)=>setTimeout(()=>playMedia(k,.9),i*260));
  return true;
 }
+
+/* Recorded teacher voice: stable child-facing feedback, no system TTS */
+const REC_URLS={};
+async function recordedURL(name){
+ if(REC_URLS[name])return REC_URLS[name];
+ const res=await fetch('voice/'+name+'.b64?v=20261220-4',{cache:'force-cache'});
+ if(!res.ok)throw new Error('voice '+name+' '+res.status);
+ const b64=(await res.text()).trim();
+ const bin=atob(b64),u8=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+ const url=URL.createObjectURL(new Blob([u8],{type:'audio/mpeg'}));
+ REC_URLS[name]=url;
+ return url;
+}
+async function playRecorded(name,volume=1){
+ if(!S.voice)return false;
+ try{
+  setAudioPlaybackMode(true);
+  const url=await recordedURL(name);
+  const a=new Audio(url);a.preload='auto';a.playsInline=true;a.volume=volume;
+  const p=a.play();if(p&&p.then)await p;
+  return true;
+ }catch(e){return false;}
+}
+function preloadRecorded(){
+ ['good','great','try_again','rhythm'].forEach(n=>recordedURL(n).catch(()=>{}));
+}
+const RHYTHM_SEG={q:[.08,.745],h:[.845,1.72],ee:[1.82,2.365],r:[2.465,3.36]};
+async function playRhythmWord(code){
+ if(!S.voice)return false;
+ const seg=RHYTHM_SEG[code];if(!seg)return false;
+ try{
+  const url=await recordedURL('rhythm');
+  const a=new Audio(url);a.preload='auto';a.playsInline=true;a.volume=1;
+  await new Promise(resolve=>{
+   if(a.readyState>=1)return resolve();
+   a.addEventListener('loadedmetadata',resolve,{once:true});
+   setTimeout(resolve,800);
+  });
+  a.currentTime=seg[0];
+  const p=a.play();if(p&&p.then)await p;
+  setTimeout(()=>{try{a.pause();}catch(e){}},Math.max(80,(seg[1]-seg[0])*1000));
+  return true;
+ }catch(e){return false;}
+}
+const teacherPraise=()=>playRecorded(pick1(['good','great']));
+const teacherRetry=()=>playRecorded('try_again');
+
 function piano(f,t,dur,vol,out){
  const c=ac();if(!c)return;
  [[1,1,1],[2,.5,.7],[3,.26,.5],[4,.13,.35],[5,.06,.25]].forEach(([m,a,d])=>{
@@ -179,8 +224,8 @@ function speak(txt,rate=.84,pitch=1.00){
   setTimeout(()=>{try{speechSynthesis.speak(u);}catch(e){}},90);
  }catch(e){}
 }
-const say=id=>speak(NOTES[id].say,.76,1.00);
-const cheer=()=>speak(pick1(['好棒！','太棒了！','答對了！']),.86,1.02);
+const say=id=>Promise.resolve(false);
+const cheer=()=>teacherPraise();
 /* ===== visuals ===== */
 function mascot(mood='idle',cls=''){
  return `<div class="mascot m-${mood} ${cls}"><svg viewBox="0 0 120 124" aria-hidden="true">
